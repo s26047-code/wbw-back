@@ -1,51 +1,5 @@
 # 작문 플랫폼 백엔드
 
-Java 21 · Spring Boot 3.5 · Spring Data JPA · Spring Security(OAuth2 Google) · MySQL 8 · Flyway
-
-프론트엔드 연동 명세는 [`docs/API.md`](docs/API.md), 설계 개요는 [`docs/DESIGN.md`](docs/DESIGN.md) 를 보세요.
-
-## 1. 처음 실행하기 (Windows)
-
-### ① MySQL 데이터베이스와 계정 만들기
-MySQL Workbench 또는 `mysql -u root -p` 에서 한 번만 실행합니다. 비밀번호는 직접 정하세요.
-```sql
-CREATE DATABASE wbw CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER 'wbw'@'localhost' IDENTIFIED BY '여기에_비밀번호';
-GRANT ALL PRIVILEGES ON wbw.* TO 'wbw'@'localhost';
-```
-테이블은 서버가 처음 시작할 때 Flyway가 자동으로 만듭니다(`src/main/resources/db/migration`).
-기존 데이터를 지우거나 초기화하는 작업은 하지 않습니다(`flyway.clean-disabled=true`).
-
-### ② 구글 로그인 키 발급
-1. https://console.cloud.google.com → 프로젝트 생성
-2. **API 및 서비스 → OAuth 동의 화면**: 외부(External), 앱 이름·이메일 입력, 범위 `openid`, `email`, `profile`
-3. **사용자 인증 정보 → 사용자 인증 정보 만들기 → OAuth 클라이언트 ID** → 유형 "웹 애플리케이션"
-4. **승인된 리디렉션 URI**에 추가:
-   - `http://localhost:8080/login/oauth2/code/google`
-   - `http://localhost:5173/login/oauth2/code/google` (프론트 Vite 프록시 사용 시)
-   - 배포 후: `https://내도메인/login/oauth2/code/google`
-5. 발급된 클라이언트 ID와 보안 비밀을 다음 단계의 `.env` 에 넣습니다.
-
-> 동의 화면이 "테스트" 상태이면 등록한 테스트 사용자만 로그인할 수 있습니다. 실제 공개 전 "프로덕션으로 게시"가 필요합니다.
-
-### ③ 환경 변수 파일 만들기
-`backend` 폴더에서 `.env.example` 을 복사해 `.env` 로 저장하고 값을 채웁니다.
-`.env` 는 `.gitignore` 에 포함되어 있어 Git에 올라가지 않습니다. 비밀번호와 키를 코드에 직접 쓰지 마세요.
-
-### ④ (선택) PDF용 한글 글꼴 넣기
-[`fonts/README.md`](fonts/README.md) 의 TTF 파일을 `backend/fonts/` 에 넣습니다. 없으면 PDF에서 한글이 보이지 않습니다.
-
-### ⑤ 테스트 & 실행
-```bat
-cd backend
-gradlew.bat test
-gradlew.bat bootRun
-```
-- 첫 실행 때 Gradle과 라이브러리를 내려받느라 몇 분 걸릴 수 있습니다.
-- 테스트는 메모리 DB(H2)를 써서 MySQL·구글 키 없이 돌아갑니다. 결과 보고서는 `build/reports/tests/test/index.html` 에 생깁니다.
-- 실행 후 확인: http://localhost:8080/actuator/health → `{"status":"UP"}`
-- 로그인 확인: http://localhost:8080/oauth2/authorization/google 로 들어가 로그인 → `FRONTEND_URL` 로 돌아옵니다.
-
 ## 2. 배포
 
 ### 방법 A: 서버에 Docker로 배포 (권장)
