@@ -54,6 +54,15 @@ class SettingsApiTest extends ApiTestSupport {
     }
 
     @Test
+    void koreanFontNameIsAccepted() throws Exception {
+        Map<String, Object> m = valid();
+        m.put("fontFamily", "맑은 고딕");
+        mvc.perform(putAs(ALICE, "/api/settings", m))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fontFamily").value("맑은 고딕"));
+    }
+
+    @Test
     void customThemeRequiresColors() throws Exception {
         Map<String, Object> m = valid();
         m.put("theme", "CUSTOM");

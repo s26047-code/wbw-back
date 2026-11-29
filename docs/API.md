@@ -102,11 +102,29 @@ server: { proxy: { '/api': API, '/oauth2': API, '/login/oauth2': API, '/swagger-
 
 ### `GET /api/fonts` (로그인 불필요)
 ```json
-[{ "family": "Noto Serif KR", "label": "본명조 (Noto Serif KR)", "generic": "serif", "pdfAvailable": true }, ...]
+[
+  { "family": "Pretendard", "label": "프리텐다드 (Pretendard)", "generic": "sans-serif", "pdfAvailable": true,  "pdfFont": "Pretendard" },
+  { "family": "Georgia",    "label": "Georgia (PDF: Gelasio)",  "generic": "serif",      "pdfAvailable": false, "pdfFont": "Gelasio" },
+  ...
+]
 ```
-`family` 값을 CSS `font-family` 와 TipTap `textStyle.fontFamily` 에 그대로 사용하세요. 웹폰트(woff2)는 프론트에서 로드합니다.
-제공 글꼴: Pretendard, Noto Serif KR, Noto Sans KR, Nanum Myeongjo, Nanum Gothic, Gowun Batang, Gowun Dodum
-(학교 서버 PDF 사용 가능: Pretendard, 나눔명조, 나눔고딕. 나머지는 PDF에서 같은 계열 글꼴로 대체)
+- `family`: CSS `font-family`와 TipTap `textStyle.fontFamily`, 설정의 `fontFamily`에 그대로 사용 (한글 별칭 `"바탕"`, `"맑은 고딕"` 등도 인식)
+- `pdfAvailable`: 이 글꼴 파일 자체가 PDF에 임베드되는지
+- `pdfFont`: **PDF에서 실제로 쓰이는 글꼴** (대체 포함). 웹폰트(woff2)는 프론트에서 로드
+
+| family | PDF에서 쓰는 글꼴 | 비고 |
+|---|---|---|
+| Pretendard | Pretendard | 고정 TTF 임베드 |
+| Nanum Myeongjo / Nanum Gothic | 그대로 | 서버 fonts-nanum |
+| Gelasio | Gelasio | Georgia와 글자 폭이 같은 OFL 글꼴, 고정 TTF 임베드 |
+| **Georgia** | **Gelasio** | Microsoft 글꼴이라 서버 배포 불가 → 대체 |
+| **Batang (바탕)** | **Nanum Myeongjo** | Microsoft 글꼴이라 서버 배포 불가 → 대체 |
+| **Malgun Gothic (맑은 고딕)** | **Pretendard** | Microsoft 글꼴이라 서버 배포 불가 → 대체 |
+| Noto Serif KR / Gowun Batang | Nanum Myeongjo (파일 없을 때) | |
+| Noto Sans KR / Gowun Dodum | Pretendard (파일 없을 때) | |
+
+PDF의 `font-family`에는 서버에 실제로 있는 글꼴 이름만 우선순위대로 들어갑니다. (예: Georgia → `'Gelasio','Nanum Myeongjo','Pretendard',...`)
+앞 글꼴에 없는 글자(예: Gelasio의 한글)는 다음 글꼴로 그려집니다. 화면과 줄바꿈까지 맞추려면 **화면에서도 `pdfFont` 글꼴을 쓰는 것**이 가장 정확합니다.
 
 ## 3. 폴더
 

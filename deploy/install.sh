@@ -10,6 +10,8 @@ fi
 # Pretendard 고정 굵기 TTF (Regular/Bold) -> ~/wbw/fonts. 실패해도 배포는 계속 (나눔 글꼴로 대체됨)
 PRETENDARD_VERSION=1.3.9
 mkdir -p fonts
+# 저장소에 포함된 글꼴(Gelasio 등)을 글꼴 폴더로 옮긴다
+for f in upload/*.ttf; do [ -e "$f" ] && mv -f "$f" fonts/; done
 if [ ! -f fonts/Pretendard-Regular.ttf ] || [ ! -f fonts/Pretendard-Bold.ttf ]; then
   echo "Installing Pretendard ${PRETENDARD_VERSION} (static TTF) for PDF..."
   if curl -fsSL -o /tmp/pretendard.zip \

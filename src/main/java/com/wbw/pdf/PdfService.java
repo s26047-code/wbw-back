@@ -15,7 +15,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.io.ByteArrayOutputStream;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -77,7 +76,8 @@ public class PdfService {
                 .append("font-size:").append(settings.getFontSize()).append("px;")
                 .append("line-height:").append(TiptapHtmlRenderer.fmt(settings.getLineHeight())).append(';')
                 .append("letter-spacing:").append(TiptapHtmlRenderer.fmt(settings.getLetterSpacing())).append("em;")
-                .append("word-wrap:break-word;}")
+                // 한글도 띄어쓰기 단위로만 줄바꿈 (작성 화면의 word-break: keep-all 과 동일), 너무 긴 단어만 강제로 끊음
+                .append("word-break:keep-all;overflow-wrap:break-word;word-wrap:break-word;}")
                 .append("p,h1,h2,h3{margin:0 0 ").append(TiptapHtmlRenderer.fmt(settings.getParagraphSpacing())).append("em 0;}")
                 .append("h1.doc-title{font-size:1.6em;line-height:1.4;margin-bottom:1.2em;}")
                 .append("h1{font-size:1.5em;}h2{font-size:1.3em;}h3{font-size:1.15em;}")
@@ -117,32 +117,27 @@ public class PdfService {
     }
 
     /**
-     * 글꼴 이름을 CSS font-family 값으로 바꾼다.
-     * 선택한 글꼴 뒤에 설치된 다른 한글 글꼴을 대체 글꼴로 붙여, 글자가 빠지지 않게 한다.
+     * 글꼴 이름을 PDF용 CSS font-family 값으로 바꾼다.
+     * 서버에 실제로 있는 글꼴 이름만 우선순위대로 나열한다. (예: Georgia → 'Gelasio','Nanum Myeongjo',...)
+     * 앞 글꼴에 없는 글자는 다음 글꼴로 그려지므로 한글이 빠지지 않는다.
+     * 쓸 수 있는 글꼴이 하나도 없을 때만 generic(serif/sans-serif)을 쓴다.
      */
     String cssFontFamily(String family) {
         Optional<FontCatalog.FontFace> selected = fontCatalog.find(family);
         if (selected.isEmpty()) {
             return null;
         }
-        // 선택한 글꼴 → 같은 계열(고딕/명조)의 설치된 글꼴 → 나머지 설치된 글꼴 순으로 대체
-        FontCatalog.FontFace chosen = selected.get();
-        List<String> families = new ArrayList<>();
-        families.add(chosen.family());
-        for (boolean sameGeneric : new boolean[]{true, false}) {
-            for (FontCatalog.FontFace face : fontCatalog.all()) {
-                if (!face.family().equals(chosen.family())
-                        && face.generic().equals(chosen.generic()) == sameGeneric
-                        && fontCatalog.regularPath(face).isPresent()) {
-                    families.add(face.family());
-                }
-            }
+        List<String> chain = fontCatalog.pdfChain(selected.get());
+        if (chain.isEmpty()) {
+            return selected.get().generic();
         }
         StringBuilder css = new StringBuilder();
-        for (String f : families) {
-            css.append('\'').append(f).append("',");
+        for (int i = 0; i < chain.size(); i++) {
+            if (i > 0) {
+                css.append(',');
+            }
+            css.append('\'').append(chain.get(i)).append('\'');
         }
-        css.append(selected.get().generic());
         return css.toString();
     }
 }
