@@ -212,7 +212,7 @@ PDF 내보내기와 같은 본문을 보내면, PDF를 만들 때 쓰는 HTML/CS
 {
   "pageSize": "A4",          // A4 | A5 | B5 | LETTER (기본 A4)
   "orientation": "PORTRAIT", // PORTRAIT | LANDSCAPE
-  "marginTop": 25, "marginRight": 20, "marginBottom": 25, "marginLeft": 20,  // mm, 0~60
+  "marginTop": 24, "marginRight": 24, "marginBottom": 24, "marginLeft": 24,  // mm, 0~60 (기본 24, 작성 화면과 동일)
   "includeTitle": true
 }
 ```

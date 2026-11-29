@@ -76,6 +76,20 @@ class PdfApiTest extends ApiTestSupport {
     }
 
     @Test
+    void defaultMarginIs24mmOnEverySide() throws Exception {
+        long id = createDoc();
+        mvc.perform(postAs(ALICE, "/api/documents/{id}/pdf/html", Map.of(), id))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+                        .string(containsString("@page{size:210mm 297mm;margin:24mm 24mm 24mm 24mm;}")));
+        // 요청에 보낸 값은 그대로 적용
+        mvc.perform(postAs(ALICE, "/api/documents/{id}/pdf/html",
+                        Map.of("marginTop", 10, "marginRight", 15, "marginBottom", 20, "marginLeft", 30), id))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+                        .string(containsString("margin:10mm 15mm 20mm 30mm;")));
+    }
+
+    @Test
     void cannotExportOthersDocument() throws Exception {
         long id = createDoc();
         mvc.perform(postAs(BOB, "/api/documents/{id}/pdf", Map.of(), id)).andExpect(status().isNotFound());
