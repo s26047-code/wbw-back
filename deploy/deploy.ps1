@@ -15,7 +15,7 @@ Step "1/3 실행 파일 빌드"
 Check "빌드"
 
 Step "2/3 서버로 업로드 (서버 비밀번호 입력)"
-$files = @($Jar, "deploy\wbw.service", "deploy\install.sh")
+$files = @($Jar, "deploy\wbw.service", "deploy\install.sh", "fonts\Gelasio-Regular.ttf", "fonts\Gelasio-Bold.ttf")
 if ($WithEnv) { $files += ".env.server" }
 ssh -p $Port $Server "mkdir -p ~/wbw/upload"
 Check "서버 접속"

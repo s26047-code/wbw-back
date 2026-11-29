@@ -9,6 +9,7 @@ PDF 내보내기에서 한글을 표시하려면 이 폴더에 아래 TTF 파일
 
 | 파일명 | 받는 곳 |
 |---|---|
+| Gelasio-Regular.ttf, Gelasio-Bold.ttf | **저장소에 포함됨** (OFL, Georgia 대체용. 공식 가변 글꼴에서 고정 굵기로 변환, 라이선스: Gelasio-OFL.txt) |
 | Pretendard-Regular.ttf, Pretendard-Bold.ttf | https://github.com/orioncactus/pretendard/releases (zip 안의 고정 굵기 TTF, 서버는 배포 스크립트가 자동 설치) |
 | NotoSerifKR-Regular.ttf, NotoSerifKR-Bold.ttf | https://fonts.google.com/noto/specimen/Noto+Serif+KR (압축 해제 후 `static` 폴더) |
 | NotoSansKR-Regular.ttf, NotoSansKR-Bold.ttf | https://fonts.google.com/noto/specimen/Noto+Sans+KR (`static` 폴더) |
@@ -18,3 +19,5 @@ PDF 내보내기에서 한글을 표시하려면 이 폴더에 아래 TTF 파일
 | GowunDodum-Regular.ttf | https://fonts.google.com/specimen/Gowun+Dodum |
 
 파일명이 표와 정확히 같아야 합니다. 서버 시작 로그에 `PDF 글꼴 n/6개 사용 가능` 이 표시됩니다.
+
+> Georgia·바탕·맑은 고딕은 Microsoft 글꼴이라 서버에 넣을 수 없습니다. PDF에서는 각각 Gelasio·나눔명조·Pretendard로 대체됩니다.

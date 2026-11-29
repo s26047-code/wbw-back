@@ -69,7 +69,9 @@ class PdfApiTest extends ApiTestSupport {
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
                         .string(containsString("line-height:2;")))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
-                        .string(containsString("@page{size:148mm 210mm;")));
+                        .string(containsString("@page{size:148mm 210mm;")))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content()
+                        .string(containsString("word-break:keep-all;")));
         mvc.perform(postAs(BOB, "/api/documents/{id}/pdf/html", Map.of(), id)).andExpect(status().isNotFound());
     }
 

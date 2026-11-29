@@ -92,7 +92,7 @@ jobs:
       - name: 업로드 & 재시작
         run: |
           ssh deploy 'mkdir -p ~/wbw/upload'
-          scp dist/wbw-backend-0.1.0.jar deploy/wbw.service deploy/install.sh deploy:~/wbw/upload/
+          scp dist/wbw-backend-0.1.0.jar deploy/wbw.service deploy/install.sh fonts/*.ttf deploy:~/wbw/upload/
           ssh deploy 'bash ~/wbw/upload/install.sh'
 
       - name: 공개 주소 확인
