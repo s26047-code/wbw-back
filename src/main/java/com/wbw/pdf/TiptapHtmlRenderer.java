@@ -29,6 +29,9 @@ public class TiptapHtmlRenderer {
 
     private final Function<String, String> fontFamilyResolver;
 
+    /** 코드 블록 안인지 (코드 블록에서는 줄바꿈 문자를 그대로 유지) */
+    private int codeDepth = 0;
+
     /**
      * @param fontFamilyResolver 글꼴 이름 → CSS font-family 값(대체 글꼴 포함). 지원하지 않는 글꼴이면 null.
      */
@@ -81,7 +84,11 @@ public class TiptapHtmlRenderer {
                 sb.append("</ol>");
             }
             case "listItem" -> block("li", "", node, sb, false);
-            case "codeBlock" -> block("pre", "", node, sb, false);
+            case "codeBlock" -> {
+                codeDepth++;
+                block("pre", "", node, sb, false);
+                codeDepth--;
+            }
             case "horizontalRule" -> sb.append("<hr/>");
             default -> renderChildren(node, sb);
         }
@@ -221,7 +228,7 @@ public class TiptapHtmlRenderer {
                 }
             }
         }
-        sb.append(open).append(escapeText(text)).append(close);
+        sb.append(open).append(codeDepth > 0 ? escapeCode(text) : escapeText(text)).append(close);
     }
 
     private String textStyle(JsonNode attrs) {
@@ -300,7 +307,21 @@ public class TiptapHtmlRenderer {
         return String.format(Locale.ROOT, "%.3f", n).replaceAll("0+$", "");
     }
 
+    /**
+     * 일반 텍스트용 이스케이프.
+     * 텍스트 안의 줄바꿈 문자(\n)는 문단 경계가 아니므로 공백으로 바꿔 PDF가 너비에 맞춰 자연스럽게 줄바꿈하게 한다.
+     * (강제 줄바꿈이 필요하면 TipTap hardBreak 노드 → &lt;br/&gt;)
+     */
     public static String escapeText(String s) {
+        return escape(s, false);
+    }
+
+    /** 코드 블록용 이스케이프: 줄바꿈 문자를 그대로 유지한다. (pre 의 white-space: pre-wrap 으로 표시) */
+    public static String escapeCode(String s) {
+        return escape(s, true);
+    }
+
+    private static String escape(String s, boolean keepNewlines) {
         StringBuilder out = new StringBuilder(s.length());
         s.codePoints().forEach(cp -> {
             switch (cp) {
@@ -308,7 +329,10 @@ public class TiptapHtmlRenderer {
                 case '>' -> out.append("&gt;");
                 case '&' -> out.append("&amp;");
                 case '\t' -> out.append("&#160;&#160;&#160;&#160;");
-                case '\n' -> out.append("<br/>");
+                case '\n' -> out.append(keepNewlines ? "\n" : " ");
+                case '\r' -> {
+                    // \r\n 은 \n 에서 한 번만 처리
+                }
                 default -> {
                     // XML 1.0에서 허용되지 않는 제어 문자 제거
                     boolean validXml = cp >= 0x20 && !(cp >= 0xD800 && cp <= 0xDFFF) && cp != 0xFFFE && cp != 0xFFFF;

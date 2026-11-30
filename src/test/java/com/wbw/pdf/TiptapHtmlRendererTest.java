@@ -100,6 +100,18 @@ class TiptapHtmlRendererTest {
     }
 
     @Test
+    void newlineInsideTextBecomesSpaceButHardBreakAndCodeKeepLines() throws Exception {
+        String html = render("""
+                {"type":"doc","content":[
+                  {"type":"paragraph","content":[{"type":"text","text":"문장 중간에\\n줄바꿈\\r\\n문자"}]},
+                  {"type":"paragraph","content":[{"type":"text","text":"강제"},{"type":"hardBreak"},{"type":"text","text":"줄바꿈"}]},
+                  {"type":"codeBlock","content":[{"type":"text","text":"line1\\nline2"}]}
+                ]}
+                """);
+        assertThat(html).isEqualTo("<p>문장 중간에 줄바꿈 문자</p><p>강제<br/>줄바꿈</p><pre>line1\nline2</pre>");
+    }
+
+    @Test
     void cssLengthValidation() throws Exception {
         assertThat(TiptapHtmlRenderer.cssLength(mapper.readTree("18"), "px", 6, 96, 6, 72, 0.3, 6)).isEqualTo("18px");
         assertThat(TiptapHtmlRenderer.cssLength(mapper.readTree("\"12pt\""), "px", 6, 96, 6, 72, 0.3, 6)).isEqualTo("12pt");

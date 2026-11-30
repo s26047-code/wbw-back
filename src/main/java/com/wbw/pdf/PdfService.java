@@ -2,6 +2,7 @@ package com.wbw.pdf;
 
 import com.openhtmltopdf.outputdevice.helper.BaseRendererBuilder;
 import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.wbw.common.ApiException;
 import com.wbw.common.ErrorCode;
 import com.wbw.document.Document;
@@ -38,29 +39,43 @@ public class PdfService {
 
     @Transactional
     public PdfFile export(Long userId, Long documentId, PdfOptions options) {
-        PdfOptions opts = options == null ? PdfOptions.defaults() : options;
-        if (!opts.hasUsableArea()) {
-            throw new ApiException(ErrorCode.INVALID_REQUEST, "여백이 너무 커서 본문을 배치할 수 없습니다.");
-        }
         Document doc = documentService.getOwned(userId, documentId);
-        UserSettings settings = settingsService.get(userId);
-        String html = buildHtml(doc, settings, opts);
+        String html = buildHtml(doc, settingsService.get(userId), options);
         return new PdfFile(doc.getTitle(), render(html));
     }
 
     /** PDF를 만들 때 쓰는 XHTML을 그대로 돌려준다. (화면과 PDF 레이아웃 비교용) */
     @Transactional
     public String previewHtml(Long userId, Long documentId, PdfOptions options) {
-        PdfOptions opts = options == null ? PdfOptions.defaults() : options;
         Document doc = documentService.getOwned(userId, documentId);
-        return buildHtml(doc, settingsService.get(userId), opts);
+        return buildHtml(doc, settingsService.get(userId), options);
     }
 
-    String buildHtml(Document doc, UserSettings settings, PdfOptions opts) {
+    /**
+     * PDF용 XHTML을 만든다.
+     * 값의 우선순위: 문서에 저장된 설정(attrs.wbw) → 사용자 설정(/api/settings) → 서버 기본값.
+     * 용지·여백은 요청 값 → 문서 설정 → 서버 기본값(A4, 24mm).
+     */
+    String buildHtml(Document doc, UserSettings settings, PdfOptions request) {
+        JsonNode content = documentService.contentOf(doc);
+        DocumentPdfStyle docStyle = DocumentPdfStyle.from(content);
+        PdfOptions opts = docStyle.applyTo(request);
+        if (!opts.hasUsableArea()) {
+            throw new ApiException(ErrorCode.INVALID_REQUEST, "여백이 너무 커서 본문을 배치할 수 없습니다.");
+        }
+
         TiptapHtmlRenderer renderer = new TiptapHtmlRenderer(this::cssFontFamily);
-        String body = renderer.renderBody(documentService.contentOf(doc));
-        String baseFont = Optional.ofNullable(cssFontFamily(settings.getFontFamily()))
+        String body = renderer.renderBody(content);
+        String baseFont = Optional.ofNullable(docStyle.fontFamily()).map(this::cssFontFamily)
+                .or(() -> Optional.ofNullable(cssFontFamily(settings.getFontFamily())))
                 .orElse(cssFontFamily(UserSettings.DEFAULT_FONT));
+        String fontSize = docStyle.fontSize() != null ? docStyle.fontSize() : settings.getFontSize() + "px";
+        String lineHeight = docStyle.lineHeight() != null ? docStyle.lineHeight() : TiptapHtmlRenderer.fmt(settings.getLineHeight());
+        String letterSpacing = docStyle.letterSpacing() != null ? docStyle.letterSpacing()
+                : TiptapHtmlRenderer.fmt(settings.getLetterSpacing()) + "em";
+        String paragraphSpacing = docStyle.paragraphSpacing() != null ? docStyle.paragraphSpacing()
+                : TiptapHtmlRenderer.fmt(settings.getParagraphSpacing()) + "em";
+        String color = docStyle.color() != null ? docStyle.color() : "#1F1B16";
 
         StringBuilder html = new StringBuilder(body.length() + 2048);
         html.append("<!DOCTYPE html><html lang=\"ko\"><head><meta charset=\"UTF-8\"/><title>")
@@ -72,13 +87,14 @@ public class PdfService {
                 .append(TiptapHtmlRenderer.fmt(opts.right())).append("mm ")
                 .append(TiptapHtmlRenderer.fmt(opts.bottom())).append("mm ")
                 .append(TiptapHtmlRenderer.fmt(opts.left())).append("mm;}")
-                .append("body{margin:0;color:#1F1B16;font-family:").append(baseFont).append(';')
-                .append("font-size:").append(settings.getFontSize()).append("px;")
-                .append("line-height:").append(TiptapHtmlRenderer.fmt(settings.getLineHeight())).append(';')
-                .append("letter-spacing:").append(TiptapHtmlRenderer.fmt(settings.getLetterSpacing())).append("em;")
+                .append("body{margin:0;color:").append(color).append(";font-family:").append(baseFont).append(';')
+                .append("font-size:").append(fontSize).append(';')
+                .append("line-height:").append(lineHeight).append(';')
+                .append("letter-spacing:").append(letterSpacing).append(';')
                 // 한글도 띄어쓰기 단위로만 줄바꿈 (작성 화면의 word-break: keep-all 과 동일), 너무 긴 단어만 강제로 끊음
                 .append("word-break:keep-all;overflow-wrap:break-word;word-wrap:break-word;}")
-                .append("p,h1,h2,h3{margin:0 0 ").append(TiptapHtmlRenderer.fmt(settings.getParagraphSpacing())).append("em 0;}")
+                .append("p,h1,h2,h3{margin:0 0 ").append(paragraphSpacing).append(" 0;}")
+                .append(Boolean.TRUE.equals(docStyle.firstLineIndent()) ? "p{text-indent:1em;}li p,blockquote p{text-indent:0;}" : "")
                 .append("h1.doc-title{font-size:1.6em;line-height:1.4;margin-bottom:1.2em;}")
                 .append("h1{font-size:1.5em;}h2{font-size:1.3em;}h3{font-size:1.15em;}")
                 .append("blockquote{margin:0 0 1em 0;padding-left:1em;border-left:2px solid #CFC6B8;color:#4A443C;}")
