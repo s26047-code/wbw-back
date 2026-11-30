@@ -279,6 +279,28 @@ PATCH 본문 (보낸 값만 변경): `enabled`(bool), `password`(설정·변경)
 | 정렬 | node attr `textAlign` | left / center / right / justify |
 | 쪽 나눔 (PDF) | node `paragraph`, attr `pageBreak` | `true` 면 PDF에서 이 문단 다음부터 새 쪽. 내용 없는 문단이면 빈 줄 없이 쪽만 넘김 |
 
+### 문서별 설정 (`attrs.wbw`) — PDF에 그대로 반영
+본문 JSON 최상위 `attrs.wbw`에 저장된 문서 설정을 PDF가 **사용자 설정보다 우선** 사용합니다.
+```json
+{"type":"doc","attrs":{"wbw":{
+  "style":  {"fontFamily":"Georgia","fontSize":16,"lineHeight":1.9,"letterSpacing":"0px","paragraphSpacing":0.8,"color":"#252525"},
+  "layout": {"page":"A4","marginTop":24,"marginRight":24,"marginBottom":24,"marginLeft":24,"firstLineIndent":true}
+}}, "content":[...]}
+```
+| 항목 | PDF 적용 |
+|---|---|
+| `style.fontFamily` | 본문 기본 글꼴 (대체 규칙은 `/api/fonts`의 `pdfFont`) |
+| `style.fontSize` / `lineHeight` / `letterSpacing` / `paragraphSpacing` / `color` | 본문 기본값 (문단·글자에 개별 값이 있으면 그 값이 우선) |
+| `layout.page`, `layout.margin*` | 용지·여백. **PDF 요청 본문에 값이 있으면 요청 값이 우선** |
+| `layout.firstLineIndent: true` | 문단 첫 줄 들여쓰기 `1em` (목록·인용 안 문단 제외) |
+
+값의 우선순위: 문단/글자 속성 → `attrs.wbw` → 사용자 설정(`/api/settings`) → 서버 기본값
+
+### 줄바꿈
+- 문단 구분: `paragraph` 노드
+- 강제 줄바꿈(Shift+Enter): `hardBreak` 노드 → PDF `<br/>`
+- **텍스트 안의 줄바꿈 문자(`\n`)는 PDF에서 공백**으로 처리됩니다 (너비에 맞춰 자연 줄바꿈). 코드 블록 안에서만 유지됩니다.
+
 지원 노드: paragraph, heading(1~3), blockquote, bulletList, orderedList, listItem, codeBlock, horizontalRule, hardBreak.
 문단 속성이 없으면 사용자 설정(`/api/settings`)의 값이 기본으로 적용됩니다.
 
