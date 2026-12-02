@@ -108,7 +108,23 @@ class TiptapHtmlRendererTest {
                   {"type":"codeBlock","content":[{"type":"text","text":"line1\\nline2"}]}
                 ]}
                 """);
-        assertThat(html).isEqualTo("<p>문장 중간에 줄바꿈 문자</p><p>강제<br/>줄바꿈</p><pre>line1\nline2</pre>");
+        assertThat(html).isEqualTo("<p>문장 중간에줄바꿈문자</p><p>강제<br/>줄바꿈</p><pre>line1\nline2</pre>");
+    }
+
+    @Test
+    void softLineBreaksDoNotSplitWords() {
+        // 한글 단어 중간 줄바꿈은 붙인다
+        assertThat(TiptapHtmlRenderer.joinSoftLineBreaks("고독하\n게")).isEqualTo("고독하게");
+        // 앞이나 뒤에 공백이 있으면 줄바꿈만 지운다
+        assertThat(TiptapHtmlRenderer.joinSoftLineBreaks("고독하게 \n살았다")).isEqualTo("고독하게 살았다");
+        assertThat(TiptapHtmlRenderer.joinSoftLineBreaks("고독하게\n 살았다")).isEqualTo("고독하게 살았다");
+        // 영문·문장부호 사이는 공백 하나
+        assertThat(TiptapHtmlRenderer.joinSoftLineBreaks("hello\nworld")).isEqualTo("hello world");
+        assertThat(TiptapHtmlRenderer.joinSoftLineBreaks("끝났다.\n그리고")).isEqualTo("끝났다. 그리고");
+        // 연속 줄바꿈·CRLF도 한 번으로 처리
+        assertThat(TiptapHtmlRenderer.joinSoftLineBreaks("a\r\n\r\nb")).isEqualTo("a b");
+        assertThat(TiptapHtmlRenderer.joinSoftLineBreaks("\n")).isEmpty();
+        assertThat(TiptapHtmlRenderer.joinSoftLineBreaks("줄바꿈 없음")).isEqualTo("줄바꿈 없음");
     }
 
     @Test

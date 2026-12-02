@@ -313,7 +313,57 @@ public class TiptapHtmlRenderer {
      * (강제 줄바꿈이 필요하면 TipTap hardBreak 노드 → &lt;br/&gt;)
      */
     public static String escapeText(String s) {
-        return escape(s, false);
+        return escape(joinSoftLineBreaks(s), false);
+    }
+
+    /**
+     * 텍스트 안의 줄바꿈 문자(연속된 \n, \r\n 포함)를 문맥에 맞게 정리한다.
+     * <ul>
+     *   <li>앞이나 뒤가 공백이면 줄바꿈만 지운다. ("고독하게 \n살았다" → "고독하게 살았다")</li>
+     *   <li>앞뒤가 모두 한글·한자·가나면 붙인다. ("고독하\n게" → "고독하게")</li>
+     *   <li>그 밖에는 공백 하나로 바꾼다. ("hello\nworld" → "hello world")</li>
+     * </ul>
+     * 텍스트 노드의 처음/끝에 있는 줄바꿈은 안쪽 글자만 보고 판단한다.
+     */
+    static String joinSoftLineBreaks(String s) {
+        if (s.indexOf('\n') < 0 && s.indexOf('\r') < 0) {
+            return s;
+        }
+        int[] cps = s.codePoints().toArray();
+        StringBuilder out = new StringBuilder(s.length());
+        int i = 0;
+        while (i < cps.length) {
+            int cp = cps[i];
+            if (cp != '\n' && cp != '\r') {
+                out.appendCodePoint(cp);
+                i++;
+                continue;
+            }
+            int end = i;
+            while (end < cps.length && (cps[end] == '\n' || cps[end] == '\r')) {
+                end++;
+            }
+            int prev = i > 0 ? cps[i - 1] : -1;
+            int next = end < cps.length ? cps[end] : -1;
+            boolean spaceAround = (prev != -1 && isSpace(prev)) || (next != -1 && isSpace(next));
+            boolean cjkPrev = prev == -1 || isCjk(prev);
+            boolean cjkNext = next == -1 || isCjk(next);
+            if (!spaceAround && !(cjkPrev && cjkNext)) {
+                out.append(' ');
+            }
+            i = end;
+        }
+        return out.toString();
+    }
+
+    private static boolean isSpace(int cp) {
+        return Character.isWhitespace(cp) || Character.isSpaceChar(cp);
+    }
+
+    private static boolean isCjk(int cp) {
+        Character.UnicodeScript script = Character.UnicodeScript.of(cp);
+        return script == Character.UnicodeScript.HANGUL || script == Character.UnicodeScript.HAN
+                || script == Character.UnicodeScript.HIRAGANA || script == Character.UnicodeScript.KATAKANA;
     }
 
     /** 코드 블록용 이스케이프: 줄바꿈 문자를 그대로 유지한다. (pre 의 white-space: pre-wrap 으로 표시) */
