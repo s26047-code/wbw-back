@@ -92,7 +92,9 @@ public class PdfService {
                 .append("line-height:").append(lineHeight).append(';')
                 .append("letter-spacing:").append(letterSpacing).append(';')
                 // 한글도 띄어쓰기 단위로만 줄바꿈 (작성 화면의 word-break: keep-all 과 동일), 너무 긴 단어만 강제로 끊음
-                .append("word-break:keep-all;overflow-wrap:break-word;word-wrap:break-word;}")
+                .append("word-break:keep-all;overflow-wrap:break-word;word-wrap:break-word;")
+                // 양쪽 정렬 시 브라우저처럼 띄어쓰기에만 공간을 나눈다 (OpenHTMLtoPDF 기본값은 글자 사이에도 나눔)
+                .append("-fs-max-justification-inter-char:0;-fs-max-justification-inter-word:20em;}")
                 .append("p,h1,h2,h3{margin:0 0 ").append(paragraphSpacing).append(" 0;}")
                 .append(Boolean.TRUE.equals(docStyle.firstLineIndent()) ? "p{text-indent:1em;}li p,blockquote p{text-indent:0;}" : "")
                 .append("h1.doc-title{font-size:1.6em;line-height:1.4;margin-bottom:1.2em;}")

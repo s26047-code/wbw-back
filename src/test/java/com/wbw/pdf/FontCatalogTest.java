@@ -50,6 +50,16 @@ class FontCatalogTest {
     }
 
     @Test
+    void fontInfoExposesPdfFontStackForEditorCss() throws Exception {
+        FontCatalog catalog = catalogWith("Pretendard-Regular.ttf", "Gelasio-Regular.ttf",
+                "NanumMyeongjo.ttf", "NanumGothic.ttf");
+        FontCatalog.FontInfo georgia = byFamily(catalog).get("Georgia");
+        assertThat(georgia.pdfFontStack())
+                .containsExactly("Gelasio", "Nanum Myeongjo", "Pretendard", "Nanum Gothic");
+        assertThat(georgia.pdfFont()).isEqualTo(georgia.pdfFontStack().get(0));
+    }
+
+    @Test
     void koreanNamesAreRecognizedAsAliases() throws Exception {
         FontCatalog catalog = catalogWith();
         assertThat(catalog.find("바탕")).get().extracting(FontCatalog.FontFace::family).isEqualTo("Batang");
