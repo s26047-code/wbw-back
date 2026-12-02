@@ -111,6 +111,7 @@ server: { proxy: { '/api': API, '/oauth2': API, '/login/oauth2': API, '/swagger-
 - `family`: CSS `font-family`와 TipTap `textStyle.fontFamily`, 설정의 `fontFamily`에 그대로 사용 (한글 별칭 `"바탕"`, `"맑은 고딕"` 등도 인식)
 - `pdfAvailable`: 이 글꼴 파일 자체가 PDF에 임베드되는지
 - `pdfFont`: **PDF에서 실제로 쓰이는 글꼴** (대체 포함). 웹폰트(woff2)는 프론트에서 로드
+- `pdfFontStack`: **PDF의 font-family 순서** (예: Georgia → `["Gelasio","Nanum Myeongjo","Pretendard","Nanum Gothic"]`). 앞 글꼴에 없는 글자는 다음 글꼴로 그려집니다. **작성 화면 CSS도 이 순서 그대로** 지정하고 해당 웹폰트를 로드하면 화면과 PDF의 글꼴(특히 한글)이 같아집니다.
 
 | family | PDF에서 쓰는 글꼴 | 비고 |
 |---|---|---|
@@ -299,7 +300,14 @@ PATCH 본문 (보낸 값만 변경): `enabled`(bool), `password`(설정·변경)
 ### 줄바꿈
 - 문단 구분: `paragraph` 노드
 - 강제 줄바꿈(Shift+Enter): `hardBreak` 노드 → PDF `<br/>`
-- **텍스트 안의 줄바꿈 문자(`\n`)는 PDF에서 공백**으로 처리됩니다 (너비에 맞춰 자연 줄바꿈). 코드 블록 안에서만 유지됩니다.
+- **텍스트 안의 줄바꿈 문자(`\n`)는 PDF에서 강제 줄바꿈하지 않습니다** (너비에 맞춰 자연 줄바꿈). 코드 블록 안에서만 유지됩니다.
+  - 앞이나 뒤가 공백이면 줄바꿈만 제거 (`고독하게 \n살았다` → `고독하게 살았다`)
+  - 앞뒤가 모두 한글·한자·가나면 붙임 (`고독하\n게` → `고독하게`)
+  - 그 밖에는 공백 하나 (`hello\nworld` → `hello world`)
+  - 가능하면 프론트에서 저장 전에 텍스트 속 `\n`을 정리하는 것을 권장합니다.
+
+### 양쪽 정렬 (`textAlign: justify`)
+PDF도 브라우저처럼 **띄어쓰기에만** 남는 공간을 나눕니다 (글자 사이 간격은 늘리지 않음).
 
 지원 노드: paragraph, heading(1~3), blockquote, bulletList, orderedList, listItem, codeBlock, horizontalRule, hardBreak.
 문단 속성이 없으면 사용자 설정(`/api/settings`)의 값이 기본으로 적용됩니다.
