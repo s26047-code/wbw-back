@@ -109,7 +109,8 @@ class PdfApiTest extends ApiTestSupport {
                 .contains("font-size:16px;line-height:1.9;letter-spacing:0px;")
                 .contains("p,h1,h2,h3{margin:0 0 0.8em 0;}")
                 .contains("p{text-indent:1em;}")
-                .contains("<p>첫 줄 이어지는 문장</p>")
+                .contains("<p>첫 줄이어지는 문장</p>")
+                .contains("-fs-max-justification-inter-char:0;")
                 .doesNotContain("<br/>");
 
         // 요청 값이 문서 설정보다 우선
