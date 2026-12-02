@@ -49,8 +49,11 @@ public class FontCatalog {
     /**
      * @param pdfAvailable 이 글꼴 파일 자체가 PDF에 임베드되는지
      * @param pdfFont      PDF에서 실제로 쓰이는 글꼴 (대체 포함). 쓸 수 있는 글꼴이 하나도 없으면 null
+     * @param pdfFontStack PDF의 font-family 순서. 앞 글꼴에 없는 글자(예: Gelasio의 한글)는 다음 글꼴로 그려진다.
+     *                     작성 화면 CSS도 이 순서로 지정하고 웹폰트를 로드하면 화면과 PDF의 글꼴이 같아진다.
      */
-    public record FontInfo(String family, String label, String generic, boolean pdfAvailable, String pdfFont) {
+    public record FontInfo(String family, String label, String generic, boolean pdfAvailable, String pdfFont,
+                           List<String> pdfFontStack) {
     }
 
     private static final List<String> NONE = List.of();
@@ -129,8 +132,11 @@ public class FontCatalog {
 
     public List<FontInfo> list() {
         return FONTS.stream()
-                .map(f -> new FontInfo(f.family(), f.label(), f.generic(), hasFile(f),
-                        pdfChain(f).stream().findFirst().orElse(null)))
+                .map(f -> {
+                    List<String> chain = pdfChain(f);
+                    return new FontInfo(f.family(), f.label(), f.generic(), hasFile(f),
+                            chain.isEmpty() ? null : chain.get(0), chain);
+                })
                 .toList();
     }
 
